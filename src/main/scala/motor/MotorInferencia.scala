@@ -41,45 +41,41 @@ object MotorInferencia {
 
       case objetivo :: resto =>
         val objetivoAplicado = sigma.aplicar(objetivo)
+        objetivoAplicado match{
+          case Predicado("false", Nil) =>
+            List()
 
-        if (objetivoAplicado.nombre == "false" && objetivo.argumentos.isEmpty) {
-          List()
-        }
-        else if (objetivoAplicado.nombre == "true" && objetivo.argumentos.isEmpty) {
-          resolverObjetivos(resto, programa, sigma)
-        }
-        else if (objetivoAplicado.nombre == "=" && objetivoAplicado.argumentos.length == 2){
-          val parteIzquierda = objetivoAplicado.argumentos.head
-          val parteDerecha = objetivoAplicado.argumentos(1)
+          case Predicado("true", Nil) =>
+            resolverObjetivos(resto, programa, sigma)
 
-          parteDerecha match{
-            case p: Predicado if esBuiltIn(p) =>
-              Operaciones.evaluar(p) match {
-                case Right(resultado) =>
-                  Unificador.unificarTerminos(parteIzquierda,resultado,sigma) match {
-                    case Some(nuevaSigma) =>
-                      resolverObjetivos(resto,programa, nuevaSigma)
+          case Predicado("=", List(parteIzquierda, parteDerecha)) =>
+            parteDerecha match{
+              case p: Predicado if esBuiltIn(p) =>
+                Operaciones.evaluar(p) match {
+                  case Right(resultado) =>
+                    Unificador.unificarTerminos(parteIzquierda,resultado,sigma) match {
+                      case Some(nuevaSigma) =>
+                        resolverObjetivos(resto,programa, nuevaSigma)
 
-                    case None =>
-                      List()
-                  }
+                      case None =>
+                        List()
+                    }
 
-                case Left(_) =>
-                  List()
-              }
-            case _ =>
-              Unificador.unificarTerminos(parteIzquierda, parteDerecha, sigma) match{
-                case Some(nuevaSigma) =>
-                  resolverObjetivos(resto, programa, nuevaSigma)
+                  case Left(_) =>
+                    List()
+                }
+              case _ =>
+                Unificador.unificarTerminos(parteIzquierda, parteDerecha, sigma) match{
+                  case Some(nuevaSigma) =>
+                    resolverObjetivos(resto, programa, nuevaSigma)
 
-                case None =>
-                  List()
-              }
-          }
-        }
+                  case None =>
+                    List()
+                }
+            }
 
-        else if (esBuiltIn(objetivoAplicado)) {
-          Operaciones.evaluar(objetivoAplicado) match {
+        case objetivo if esBuiltIn(objetivo) =>
+          Operaciones.evaluar(objetivo) match {
             case Right(Atomo("true")) =>
               resolverObjetivos(resto, programa, sigma)
 
@@ -92,19 +88,19 @@ object MotorInferencia {
             case Left(error) =>
               throw new IllegalArgumentException(error)
           }
-        } else {
-          programa.clausulas.flatMap { clausula =>
-            val clausulaNueva = renombrarVariables(clausula)
-            Unificador.unificarPredicados(objetivoAplicado, clausulaNueva.cabeza, sigma).toList.flatMap { nuevaSigma =>
-              
-              val cuerpoAplicado = clausulaNueva.cuerpo.map(nuevaSigma.aplicar)
-              val restoAplicado = resto.map(nuevaSigma.aplicar)
-              resolverObjetivos(cuerpoAplicado ++ restoAplicado, programa, nuevaSigma)
+
+          case _ =>
+            programa.clausulas.flatMap { clausula =>
+              val clausulaNueva = renombrarVariables(clausula)
+              Unificador.unificarPredicados(objetivoAplicado, clausulaNueva.cabeza, sigma).toList.flatMap { nuevaSigma =>
+
+                val cuerpoAplicado = clausulaNueva.cuerpo.map(nuevaSigma.aplicar)
+                val restoAplicado = resto.map(nuevaSigma.aplicar)
+                resolverObjetivos(cuerpoAplicado ++ restoAplicado, programa, nuevaSigma)
+              }
+
             }
-
-          }
         }
-
     }
   }
 
