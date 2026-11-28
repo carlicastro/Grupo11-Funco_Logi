@@ -1,4 +1,4 @@
-import modelo.{Programa, Variable}
+import modelo.{Atomo, Programa, Variable}
 import motor.MotorInferencia
 import parser.*
 import unificacion.Sustitucion
@@ -50,21 +50,29 @@ object Main {
     ConsultaParser.parsear(consulta) match {
       case None => "false"
       case Some(consultaParseada) =>
-        val variables: List[String] = FormatoSalida.obtenerVariables(consultaParseada)
-        val resultados: List[Sustitucion] = MotorInferencia.resolver(consultaParseada, programa)
-        (variables, resultados) match {
-          case (_, Nil) => "false"
-          case (Nil, _) => "true"
-          case (_, _) =>
-            val solucionesFormateadas = resultados.map { sigma =>
-              val asignaciones = variables.map { nombre =>
-                val valor = sigma.aplicar(Variable(nombre))
-                s"$nombre=${FormatoSalida.mostrarTermino(valor)}"
-              }
-              "(" + asignaciones.mkString(";") + ")"
+        MotorInferencia.evaluarConsultaBuiltIn(consultaParseada) match {
+          case Some(Right(Atomo("true"))) => "true"
+          case Some(Right(Atomo("false"))) => "false"
+          case Some(Right(valor)) => FormatoSalida.mostrarTermino(valor)
+          case Some(Left(_)) => "false"
+          case None =>
+            val variables: List[String] = FormatoSalida.obtenerVariables(consultaParseada)
+            val resultados: List[Sustitucion] = MotorInferencia.resolver(consultaParseada, programa)
+            (variables, resultados) match {
+              case (_, Nil) => "false"
+              case (Nil, _) => "true"
+              case (_, _) =>
+                val solucionesFormateadas = resultados.map { sigma =>
+                  val asignaciones = variables.map { nombre =>
+                    val valor = sigma.aplicar(Variable(nombre))
+                    s"$nombre=${FormatoSalida.mostrarTermino(valor)}"
+                  }
+                  "(" + asignaciones.mkString(";") + ")"
+                }
+                "true [" + solucionesFormateadas.mkString(",") + "]"
             }
-            "true [" + solucionesFormateadas.mkString(",") + "]"
         }
     }
   }
+
 }

@@ -12,6 +12,12 @@ object Operaciones:
   private val LEN   = "len"
   private val NOT   = "not"
 
+  private val builtIns: Set[String] =
+    Set(ADD, SUB, MULT, EQ, GT, EQSTR, LEN, NOT)
+
+  def esBuiltIn(nombre: String): Boolean =
+    builtIns.contains(nombre)
+
   private def bool(b: Boolean): Termino = {
     b match {
       case true => Atomo("true")
@@ -43,6 +49,9 @@ object Operaciones:
 
     case Predicado(NOT, List(a)) =>
       evaluarBool(a).map(b => bool(!b))
+
+    case Predicado(nombre, _) if esBuiltIn(nombre) =>
+      Left(s"Aridad incorrecta para la operacion built-in: $nombre")
 
     case otro => Right(otro)
 

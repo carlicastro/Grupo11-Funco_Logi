@@ -22,12 +22,9 @@ object MotorInferencia {
     }.toMap
 
     def renombrarTermino(termino: Termino): Termino = termino match {
-      case Variable(nombre) =>
-        variablesNuevas(nombre)
-      case p: Predicado =>
-        Predicado(p.nombre, p.argumentos.map(renombrarTermino))
-      case otro =>
-        otro
+      case Variable(nombre) => variablesNuevas(nombre)
+      case p: Predicado => Predicado(p.nombre, p.argumentos.map(renombrarTermino))
+      case otro => otro
     }
 
     def renombrarPredicado(predicado: Predicado): Predicado =
@@ -38,53 +35,46 @@ object MotorInferencia {
     Clausula(nuevaCabeza, nuevoCuerpo)
   }
 
+  def evaluarConsultaBuiltIn(consulta: Predicado): Option[Either[String, Termino]] = {
+    Operaciones.esBuiltIn(consulta.nombre) match {
+      case false => None
+      case true  => Some(Operaciones.evaluar(consulta))
+    }
+  }
+
   def resolver(consulta: Predicado, programa: Programa): List[Sustitucion] = {
     resolverObjetivos(List(consulta), programa, Sustitucion(), Nil)
   }
 
   private def resolverObjetivos(objetivos: List[Predicado], programa: Programa, sigma: Sustitucion, camino: List[Int]): List[Sustitucion] = {
     objetivos match {
-      case Nil =>
-        List(sigma)
-      case objetivo :: resto =>
-        val objetivoAplicado = sigma.aplicar(objetivo)
+      case Nil => List(sigma)
+      case objetivo :: resto => val objetivoAplicado = sigma.aplicar(objetivo)
         objetivoAplicado match {
-          case Predicado("false", Nil) =>
-            List()
-          case Predicado("true", Nil) =>
-            resolverObjetivos(resto, programa, sigma, camino)
+          case Predicado("false", Nil) => Nil
+          case Predicado("true", Nil) => resolverObjetivos(resto, programa, sigma, camino)
           case Predicado("=", List(parteIzquierda, parteDerecha)) =>
             parteDerecha match {
-              case p: Predicado if esBuiltIn(p) =>
+              case p: Predicado if Operaciones.esBuiltIn(p.nombre) =>
                 Operaciones.evaluar(p) match {
                   case Right(resultado) =>
-                    Unificador.unificarTerminos(parteIzquierda, resultado,sigma) match {
-                      case Some(nuevaSigma) =>
-                        resolverObjetivos(resto, programa, nuevaSigma, camino)
-                      case None =>
-                        List()
+                    Unificador.unificarTerminos(parteIzquierda, resultado, sigma) match {
+                      case Some(nuevaSigma) => resolverObjetivos(resto, programa, nuevaSigma, camino)
+                      case None => Nil
                     }
-                  case Left(_) =>
-                    List()
+                  case Left(_) => Nil
                 }
               case _ =>
                 Unificador.unificarTerminos(parteIzquierda, parteDerecha, sigma) match {
-                  case Some(nuevaSigma) =>
-                    resolverObjetivos(resto, programa, nuevaSigma, camino)
-                  case None =>
-                    List()
+                  case Some(nuevaSigma) => resolverObjetivos(resto, programa, nuevaSigma, camino)
+                  case None => Nil
                 }
             }
-          case objetivo if esBuiltIn(objetivo) =>
+          case objetivo if Operaciones.esBuiltIn(objetivo.nombre) =>
             Operaciones.evaluar(objetivo) match {
-              case Right(Atomo("true")) =>
-                resolverObjetivos(resto, programa, sigma, camino)
-              case Right(Atomo("false")) =>
-                List()
-              case Right(resultado) =>
-                throw new IllegalArgumentException(s"Una built-in usada como condición devolvió $resultado")
-              case Left(error) =>
-                throw new IllegalArgumentException(error)
+              case Right(Atomo("true")) => resolverObjetivos(resto, programa, sigma, camino)
+              case Right(_) => Nil
+              case Left(_) => Nil
             }
           case _ =>
             programa.clausulas.zipWithIndex.flatMap {
@@ -101,20 +91,4 @@ object MotorInferencia {
         }
     }
   }
-
-  private val builtIns = Set(
-    "add",
-    "sub",
-    "mult",
-    "eq",
-    "gt",
-    "eqStr",
-    "len",
-    "not"
-  )
-
-
-  private def esBuiltIn(predicado: Predicado): Boolean =
-    builtIns.contains(predicado.nombre)
-
 }
