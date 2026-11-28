@@ -56,7 +56,7 @@ object Main {
           case Some(Right(valor)) => FormatoSalida.mostrarTermino(valor)
           case Some(Left(_)) => "false"
           case None =>
-            val variables: List[String] = FormatoSalida.obtenerVariables(consultaParseada)
+            val variables: List[String] = FormatoSalida.obtenerVariables(consultaParseada).distinct
             val resultados: List[Sustitucion] = MotorInferencia.resolver(consultaParseada, programa)
             (variables, resultados) match {
               case (_, Nil) => "false"
