@@ -1,4 +1,3 @@
-
 package parser
 
 import modelo.Predicado
@@ -6,49 +5,31 @@ import scala.collection.mutable.ListBuffer
 
 object PredicadoParser {
 
-  // Separa los argumentos respetando los paréntesis anidados
   private def separarArgumentos(contenido: String): List[String] = {
+    def recorrer(i: Int, profundidad: Int, dentroDeTexto: Boolean, inicio: Int, argumentos: List[String]): List[String] = {
+      if (i >= contenido.length) {
+        (contenido.substring(inicio).trim :: argumentos).reverse
+      } else {
+        val caracter = contenido(i)
 
-    val argumentos = ListBuffer[String]()
-
-    var profundidad = 0
-    var dentroDeTexto = false
-    var inicio = 0
-
-    for (i <- contenido.indices) {
-
-      val caracter = contenido(i)
-
-      // Detectamos si entramos o salimos de un texto entre comillas
-      if (caracter == '"') {
-        dentroDeTexto = !dentroDeTexto
-      }
-
-      // Solo analizamos paréntesis y comas fuera de los textos
-      else if (!dentroDeTexto) {
-
-        caracter match {
-
-          case '(' =>
-            profundidad += 1
-
-          case ')' =>
-            profundidad -= 1
-
-          case ',' if profundidad == 0 =>
-            argumentos += contenido.substring(inicio, i).trim
-            inicio = i + 1
-
+        (caracter, dentroDeTexto, profundidad) match {
+          case ('"', dentro, prof) =>
+            recorrer(i + 1, prof, !dentro, inicio, argumentos)
+          case ('(', false, prof) =>
+            recorrer(i + 1, prof + 1, false, inicio, argumentos)
+          case (')', false, prof) =>
+            recorrer(i + 1, prof - 1, false, inicio, argumentos)
+          case (',', false, 0) =>
+            val argumento = contenido.substring(inicio, i).trim
+            recorrer(i + 1, profundidad, dentroDeTexto, i + 1, argumento :: argumentos)
           case _ =>
+            recorrer(i + 1, profundidad, dentroDeTexto, inicio, argumentos)
         }
       }
     }
-
-    // Agregamos el último argumento
-    argumentos += contenido.substring(inicio).trim
-
-    argumentos.toList
+    recorrer(0, 0, false, 0, Nil)
   }
+
 
 
   def parsear(texto: String): Predicado = {
