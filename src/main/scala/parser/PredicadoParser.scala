@@ -1,29 +1,33 @@
 package parser
 
 import modelo.Predicado
-import scala.collection.mutable.ListBuffer
+
+import scala.annotation.tailrec
 
 object PredicadoParser {
 
   private def separarArgumentos(contenido: String): List[String] = {
+    @tailrec
     def recorrer(i: Int, profundidad: Int, dentroDeTexto: Boolean, inicio: Int, argumentos: List[String]): List[String] = {
-      if (i >= contenido.length) {
+      i >= contenido.length match {
+        case true =>
         (contenido.substring(inicio).trim :: argumentos).reverse
-      } else {
-        val caracter = contenido(i)
-
-        (caracter, dentroDeTexto, profundidad) match {
-          case ('"', dentro, prof) =>
-            recorrer(i + 1, prof, !dentro, inicio, argumentos)
-          case ('(', false, prof) =>
-            recorrer(i + 1, prof + 1, false, inicio, argumentos)
-          case (')', false, prof) =>
-            recorrer(i + 1, prof - 1, false, inicio, argumentos)
-          case (',', false, 0) =>
-            val argumento = contenido.substring(inicio, i).trim
-            recorrer(i + 1, profundidad, dentroDeTexto, i + 1, argumento :: argumentos)
-          case _ =>
-            recorrer(i + 1, profundidad, dentroDeTexto, inicio, argumentos)
+        
+        case false =>
+          val caracter = contenido(i)
+  
+          (caracter, dentroDeTexto, profundidad) match {
+            case ('"', dentro, prof) =>
+              recorrer(i + 1, prof, !dentro, inicio, argumentos)
+            case ('(', false, prof) =>
+              recorrer(i + 1, prof + 1, false, inicio, argumentos)
+            case (')', false, prof) =>
+              recorrer(i + 1, prof - 1, false, inicio, argumentos)
+            case (',', false, 0) =>
+              val argumento = contenido.substring(inicio, i).trim
+              recorrer(i + 1, profundidad, dentroDeTexto, i + 1, argumento :: argumentos)
+            case _ =>
+              recorrer(i + 1, profundidad, dentroDeTexto, inicio, argumentos)
         }
       }
     }

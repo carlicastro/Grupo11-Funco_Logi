@@ -12,8 +12,12 @@ object Operaciones:
   private val LEN   = "len"
   private val NOT   = "not"
 
-  private def bool(b: Boolean): Termino =
-    if b then Atomo("true") else Atomo("false")
+  private def bool(b: Boolean): Termino = {
+    b match {
+      case true => Atomo("true")
+      case false => Atomo("false")
+    }
+  }
 
   def evaluar(t: Termino): Either[String, Termino] = t match
     case Predicado(ADD, List(a, b)) =>
