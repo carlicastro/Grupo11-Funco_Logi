@@ -17,7 +17,8 @@ object FormatoSalida {
       valor
     case Variable(nombre) =>
       nombre
-    case Predicado(nombre, _) =>
-      nombre
+    case Predicado(nombre, argumentos) =>
+      val formatearArgumento = argumentos.map(mostrarTermino)
+      s"$nombre(${formatearArgumento.mkString(",")})"
   }
 }
