@@ -16,14 +16,14 @@ object PredicadoParser {
         nombre match {
           case "" => None
           case _ => contenido.trim match {
-              case "" => Some(Predicado(nombre, List()))
-              case _ =>
-                val argsCrudos = ParserAuxiliar.dividir(contenido, ',')
-                argsCrudos.contains("") match {
-                  case true => None
-                  case false => ParserAuxiliar.combinarOpciones(argsCrudos.map(TerminoParser.parsear)).map(args => Predicado(nombre, args))
-                }
-            }
+            case "" => Some(Predicado(nombre, List()))
+            case _ =>
+              val argsCrudos = ParserAuxiliar.dividir(contenido, ',')
+              argsCrudos.contains("") match {
+                case true => None
+                case false => ParserAuxiliar.combinarOpciones(argsCrudos.map(TerminoParser.parsear)).map(args => Predicado(nombre, args))
+              }
+          }
         }
       case _ => None
     }

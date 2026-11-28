@@ -83,24 +83,24 @@ object PruebasTP2 {
       )
     }
 
-    var resultadosParser = {
+    val resultadosParser = {
       // 2. PRUEBAS DEL PARSER
       println("\n--- 2. PARSER ---")
       List(
         probar("Parsear una variable") {
-          assert(TerminoParser.parsear("X") == Variable("X"))
+          assert(TerminoParser.parsear("X") == Some(Variable("X")))
         },
 
         probar("Parsear un átomo") {
-          assert(TerminoParser.parsear("juan") == Atomo("juan"))
+          assert(TerminoParser.parsear("juan") == Some(Atomo("juan")))
         },
 
         probar("Parsear un número") {
-          assert(TerminoParser.parsear("25") == Numero(25))
+          assert(TerminoParser.parsear("25") == Some(Numero(25)))
         },
 
         probar("Parsear un texto") {
-          assert(TerminoParser.parsear("\"hola\"") == Texto("hola"))
+          assert(TerminoParser.parsear("\"hola\"") == Some(Texto("hola")))
         },
 
         probar("Parsear un predicado") {
@@ -108,29 +108,30 @@ object PruebasTP2 {
 
           assert(
             resultado ==
-              Predicado("padre", List(Atomo("juan"), Atomo("maria")))
+              Some(Predicado("padre", List(Atomo("juan"), Atomo("maria"))))
           )
         },
 
         probar("Parsear un predicado sin argumentos") {
           val resultado = PredicadoParser.parsear("llueve()")
 
-          assert(resultado == Predicado("llueve", List()))
+          assert(resultado == Some(Predicado("llueve", List())))
         },
 
         probar("Parsear predicados anidados") {
           val resultado =
             PredicadoParser.parsear("not(eq(len(\"pepe\"),4))")
 
-          assert(resultado.nombre == "not")
-          assert(resultado.argumentos.length == 1)
+          assert(resultado.isDefined)
+          val predicado = resultado.get
+          assert(predicado.nombre == "not")
+          assert(predicado.argumentos.length == 1)
 
-          val interno = resultado.argumentos.head.asInstanceOf[Predicado]
+          val interno = predicado.argumentos.head.asInstanceOf[Predicado]
           assert(interno.nombre == "eq")
-        }
+        },
       )
     }
-
     var resultadosSustituciones = {
 
       // 3. PRUEBAS DE SUSTITUCIONES
