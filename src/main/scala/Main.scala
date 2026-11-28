@@ -1,4 +1,4 @@
-import modelo.Variable
+import modelo.{Programa, Variable}
 import motor.MotorInferencia
 import parser.*
 import unificacion.Sustitucion
@@ -8,11 +8,9 @@ object Main {
     args match {
       case Array(archivoConocimiento, archivoConsultas) =>
         archivoConocimiento match {
-          // Verificar que el archivo de conocimiento existe y termina en .pl
           case nombre if !nombre.endsWith(".pl") =>
             System.err.println("Error: El archivo de conocimiento debe terminar en .pl")
             System.exit(1)
-
           case _ =>
         }
 
@@ -21,7 +19,6 @@ object Main {
           case false =>
             System.err.println(s"Error: No se encontró el archivo $archivoConocimiento")
             System.exit(1)
-
           case true =>
         }
 
@@ -30,16 +27,14 @@ object Main {
           case false =>
             System.err.println(s"Error: No se encontró el archivo $archivoConsultas")
             System.exit(1)
-
           case true =>
         }
 
-        // Cargar el archivo de conocimiento
         val conocimiento = scala.io.Source.fromFile(archivo).getLines().toList
+        val programa = ProgramaParser.parsear(conocimiento)
 
-        // Procesar las consultas línea por línea: una respuesta por cada consulta
         scala.io.Source.fromFile(archivoEntrada).getLines().foreach { consulta =>
-          println(procesarConsulta(consulta.trim, conocimiento))
+          println(procesarConsulta(consulta.trim, programa))
         }
 
       case _ =>
@@ -48,31 +43,28 @@ object Main {
     }
   }
 
-  def procesarConsulta(consulta: String, conocimiento: List[String]): String = {
-    val programa = ProgramaParser.parsear(conocimiento)
-    val consultaParseada = ConsultaParser.parsear(consulta)
-    val variables: List[String] = FormatoSalida.obtenerVariables(consultaParseada)
-    val resultados: List[Sustitucion] = MotorInferencia.resolver(consultaParseada, programa)
-    (variables, resultados) match{
-      case (_, Nil) =>
-        "false"
-      case (Nil, _) =>
-        "true"
-      case (_, _) =>
-        val solucionesFormateadas =
-          resultados.map { sigma =>
-            
-             val asignaciones = 
-               variables.map { nombre =>
-                 
-                 val valor = 
-                   sigma.aplicar(Variable(nombre))
-                   
-                 s"$nombre=${FormatoSalida.mostrarTermino(valor)}"
-               }
-             "(" + asignaciones.mkString(";") + ")"
-          }
-        "true [" + solucionesFormateadas.mkString(",") + "]"
-     }
+  def procesarConsulta(consulta: String, conocimiento: List[String]): String =
+    procesarConsulta(consulta, ProgramaParser.parsear(conocimiento))
+
+  def procesarConsulta(consulta: String, programa: Programa): String = {
+    ConsultaParser.parsear(consulta) match {
+      case None => "false"
+      case Some(consultaParseada) =>
+        val variables: List[String] = FormatoSalida.obtenerVariables(consultaParseada)
+        val resultados: List[Sustitucion] = MotorInferencia.resolver(consultaParseada, programa)
+        (variables, resultados) match {
+          case (_, Nil) => "false"
+          case (Nil, _) => "true"
+          case (_, _) =>
+            val solucionesFormateadas = resultados.map { sigma =>
+              val asignaciones = variables.map { nombre =>
+                val valor = sigma.aplicar(Variable(nombre))
+                s"$nombre=${FormatoSalida.mostrarTermino(valor)}"
+              }
+              "(" + asignaciones.mkString(";") + ")"
+            }
+            "true [" + solucionesFormateadas.mkString(",") + "]"
+        }
+    }
   }
 }

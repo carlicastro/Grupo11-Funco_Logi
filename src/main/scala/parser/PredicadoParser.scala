@@ -1,57 +1,31 @@
 package parser
 
 import modelo.Predicado
-import scala.collection.mutable.ListBuffer
 
 object PredicadoParser {
 
-  private def separarArgumentos(contenido: String): List[String] = {
-    def recorrer(i: Int, profundidad: Int, dentroDeTexto: Boolean, inicio: Int, argumentos: List[String]): List[String] = {
-      if (i >= contenido.length) {
-        (contenido.substring(inicio).trim :: argumentos).reverse
-      } else {
-        val caracter = contenido(i)
-
-        (caracter, dentroDeTexto, profundidad) match {
-          case ('"', dentro, prof) =>
-            recorrer(i + 1, prof, !dentro, inicio, argumentos)
-          case ('(', false, prof) =>
-            recorrer(i + 1, prof + 1, false, inicio, argumentos)
-          case (')', false, prof) =>
-            recorrer(i + 1, prof - 1, false, inicio, argumentos)
-          case (',', false, 0) =>
-            val argumento = contenido.substring(inicio, i).trim
-            recorrer(i + 1, profundidad, dentroDeTexto, i + 1, argumento :: argumentos)
-          case _ =>
-            recorrer(i + 1, profundidad, dentroDeTexto, inicio, argumentos)
-        }
-      }
-    }
-    recorrer(0, 0, false, 0, Nil)
-  }
-
-
-
-  def parsear(texto: String): Predicado = {
-
+  def parsear(texto: String): Option[Predicado] = {
     val limpio = texto.trim
-
-    val posicionParentesis = limpio.indexOf("(")
-    val nombre = limpio.substring(0, posicionParentesis)
-
-    val contenido = limpio.substring(posicionParentesis + 1, limpio.length - 1)
-
-    val argumentos = {
-      contenido.trim match {
-        case "" =>
-          List()
-
-        case _ =>
-          separarArgumentos(contenido)
-          .map(argumento => TerminoParser.parsear(argumento))
-      }
+    limpio match {
+      case "" => None
+      case t if !t.contains("(") && !t.contains(")") => Some(Predicado(t, List()))
+      case t if t.contains("(") && t.endsWith(")") =>
+        val posicionParentesis = t.indexOf("(")
+        val nombre = t.substring(0, posicionParentesis).trim
+        val contenido = t.substring(posicionParentesis + 1, t.length - 1)
+        nombre match {
+          case "" => None
+          case _ => contenido.trim match {
+              case "" => Some(Predicado(nombre, List()))
+              case _ =>
+                val argsCrudos = ParserAuxiliar.dividir(contenido, ',')
+                argsCrudos.contains("") match {
+                  case true => None
+                  case false => ParserAuxiliar.combinarOpciones(argsCrudos.map(TerminoParser.parsear)).map(args => Predicado(nombre, args))
+                }
+            }
+        }
+      case _ => None
     }
-
-    Predicado(nombre, argumentos)
   }
 }
