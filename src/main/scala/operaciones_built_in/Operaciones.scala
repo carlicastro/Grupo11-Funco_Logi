@@ -25,7 +25,7 @@ object Operaciones:
 
   def esBuiltIn(predicado: Predicado): Boolean =
     builtIns.contains((predicado.nombre, predicado.aridad))
-    
+
   private def bool(b: Boolean): Termino = {
     b match {
       case true => Atomo("true")
@@ -57,9 +57,6 @@ object Operaciones:
 
     case Predicado(NOT, List(a)) =>
       evaluarBool(a).map(b => bool(!b))
-
-    case Predicado(nombre, _) if esBuiltIn(nombre) =>
-      Left(s"Aridad incorrecta para la operacion built-in: $nombre")
 
     case otro => Right(otro)
 

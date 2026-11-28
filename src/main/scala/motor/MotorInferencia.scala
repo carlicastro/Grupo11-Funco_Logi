@@ -36,9 +36,10 @@ object MotorInferencia {
   }
 
   def evaluarConsultaBuiltIn(consulta: Predicado): Option[Either[String, Termino]] = {
-    Operaciones.esBuiltIn(consulta.nombre) match {
-      case false => None
-      case true  => Some(Operaciones.evaluar(consulta))
+    consulta match {
+      case Predicado("not", List(interno: Predicado)) if !Operaciones.esBuiltIn(interno) => None
+      case _ if Operaciones.esBuiltIn(consulta) => Some(Operaciones.evaluar(consulta))
+      case _ => None
     }
   }
 
@@ -55,7 +56,7 @@ object MotorInferencia {
           case Predicado("true", Nil) => resolverObjetivos(resto, programa, sigma, camino)
           case Predicado("=", List(parteIzquierda, parteDerecha)) =>
             parteDerecha match {
-              case p: Predicado if Operaciones.esBuiltIn(p.nombre) =>
+              case p: Predicado if Operaciones.esBuiltIn(p) =>
                 Operaciones.evaluar(p) match {
                   case Right(resultado) =>
                     Unificador.unificarTerminos(parteIzquierda, resultado, sigma) match {
@@ -70,7 +71,12 @@ object MotorInferencia {
                   case None => Nil
                 }
             }
-          case objetivo if Operaciones.esBuiltIn(objetivo.nombre) =>
+          case Predicado("not", List(interno: Predicado)) if !Operaciones.esBuiltIn(interno) =>
+            resolverObjetivos(List(interno), programa, sigma, camino) match {
+              case Nil => resolverObjetivos(resto, programa, sigma, camino)
+              case _   => Nil
+            }
+          case objetivo if Operaciones.esBuiltIn(objetivo) =>
             Operaciones.evaluar(objetivo) match {
               case Right(Atomo("true")) => resolverObjetivos(resto, programa, sigma, camino)
               case Right(_) => Nil

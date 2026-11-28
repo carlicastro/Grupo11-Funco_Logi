@@ -35,5 +35,25 @@ object ParserAuxiliar {
       case _ => None
     }
   }
+
+  def dividirRegla(texto: String): Option[(String, String)] = {
+    def recorrer(i: Int, profundidad: Int, dentroDeTexto: Boolean): Option[(String, String)] = {
+      (i + 1 >= texto.length) match {
+        case true => None
+        case false =>
+          val c = texto(i)
+          (c, dentroDeTexto, profundidad) match {
+            case ('"', dentro, prof) => recorrer(i + 1, prof, !dentro)
+            case ('(', false, prof) => recorrer(i + 1, prof + 1, false)
+            case (')', false, prof) => recorrer(i + 1, prof - 1, false)
+            case (':', false, 0) if texto(i + 1) == '-' =>
+              Some((texto.substring(0, i).trim, texto.substring(i + 2).trim))
+            case _ => recorrer(i + 1, profundidad, dentroDeTexto)
+          }
+      }
+    }
+
+    recorrer(0, 0, false)
+  }
 }
 

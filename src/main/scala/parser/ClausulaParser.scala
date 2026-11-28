@@ -21,15 +21,22 @@ object ClausulaParser {
 
   def parsear(texto: String): Option[Clausula] = {
     val limpio = texto.trim
-    val sinPunto = limpio.stripSuffix(".")
-    sinPunto.split(":-", 2).toList match {
-      case List(textoCabeza, textoCuerpo) => PredicadoParser.parsear(textoCabeza).flatMap { cabeza =>
-          val condiciones = ParserAuxiliar.dividir(textoCuerpo, ',')
-          ParserAuxiliar.combinarOpciones(condiciones.map(parsearCondicion)).map { cuerpo =>
-            Clausula(cabeza, cuerpo)
-          }
-        }
-      case _ => PredicadoParser.parsear(sinPunto).map { cabeza =>Clausula(cabeza, List())
+    val sinPunto = limpio.stripSuffix(".").trim
+    sinPunto match {
+      case "" => None
+      case contenido =>
+        ParserAuxiliar.dividirRegla(contenido) match {
+          case Some((textoCabeza, textoCuerpo)) =>
+            PredicadoParser.parsear(textoCabeza).flatMap { cabeza =>
+              val condiciones = ParserAuxiliar.dividir(textoCuerpo, ',')
+              ParserAuxiliar.combinarOpciones(condiciones.map(parsearCondicion)).map { cuerpo =>
+                Clausula(cabeza, cuerpo)
+              }
+            }
+          case None =>
+            PredicadoParser.parsear(contenido).map { cabeza =>
+              Clausula(cabeza, List())
+            }
         }
     }
   }
