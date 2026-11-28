@@ -12,12 +12,20 @@ object Operaciones:
   private val LEN   = "len"
   private val NOT   = "not"
 
-  private val builtIns: Set[String] =
-    Set(ADD, SUB, MULT, EQ, GT, EQSTR, LEN, NOT)
+  private val builtIns: Set[(String, Int)] = Set(
+    (ADD, 2),
+    (SUB, 2),
+    (MULT, 2),
+    (EQ, 2),
+    (GT, 2),
+    (EQSTR, 2),
+    (LEN, 1),
+    (NOT, 1)
+  )
 
-  def esBuiltIn(nombre: String): Boolean =
-    builtIns.contains(nombre)
-
+  def esBuiltIn(predicado: Predicado): Boolean =
+    builtIns.contains((predicado.nombre, predicado.aridad))
+    
   private def bool(b: Boolean): Termino = {
     b match {
       case true => Atomo("true")
