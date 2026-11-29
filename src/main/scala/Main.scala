@@ -62,17 +62,26 @@ object Main {
               case (_, Nil) => "false"
               case (Nil, _) => "true"
               case (_, _) =>
-                val solucionesFormateadas = resultados.map { sigma =>
-                  val asignaciones = variables.map { nombre =>
-                    val valor = sigma.aplicar(Variable(nombre))
-                    s"$nombre=${FormatoSalida.mostrarTermino(valor)}"
+                val solucionesFormateadas = resultados
+                  .map { sigma =>
+                    val enlaces = sigma.limpiarVariables(variables)
+                    val asignaciones = enlaces.map { case (nombre, valor) =>
+                      s"$nombre=${FormatoSalida.mostrarTermino(valor)}"
+                    }
+                    asignaciones match {
+                      case Nil => ""
+                      case _ => "(" + asignaciones.mkString(";") + ")"
+                    }
                   }
-                  "(" + asignaciones.mkString(";") + ")"
+                  .filter(_.nonEmpty)
+                  .distinct
+
+                solucionesFormateadas match {
+                  case Nil => "true"
+                  case _ => "true [" + solucionesFormateadas.mkString(",") + "]"
                 }
-                "true [" + solucionesFormateadas.mkString(",") + "]"
             }
         }
     }
   }
-
 }
