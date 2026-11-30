@@ -57,9 +57,9 @@ object Main {
           case Some(Left(_)) => "false"
           case None =>
             val variables: List[String] = FormatoSalida.obtenerVariables(consultaParseada).distinct
-            val resultados: List[Sustitucion] = MotorInferencia.resolver(consultaParseada, programa)
+            val resultados: LazyList[Sustitucion] = MotorInferencia.resolver(consultaParseada, programa)
             (variables, resultados) match {
-              case (_, Nil) => "false"
+              case (_, LazyList()) => "false"
               case (Nil, _) => "true"
               case (_, _) =>
                 val solucionesFormateadas = resultados
@@ -77,7 +77,7 @@ object Main {
                   .distinct
 
                 solucionesFormateadas match {
-                  case Nil => "true"
+                  case LazyList() => "true"
                   case _ => "true [" + solucionesFormateadas.mkString(",") + "]"
                 }
             }
