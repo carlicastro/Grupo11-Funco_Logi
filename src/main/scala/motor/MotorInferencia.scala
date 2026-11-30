@@ -99,13 +99,14 @@ object MotorInferencia {
                   }
 
                 case Predicado("not", List(interno: Predicado))
+                  if !Operaciones.esBuiltIn(interno) && resolver(interno, programa).isEmpty =>
+                  val nuevoEstado = estado.copy(objetivos = resto)
+                  buscarSiguiente(pendientes :+ nuevoEstado, siguienteId)
+
+                case Predicado("not", List(interno: Predicado))
                   if !Operaciones.esBuiltIn(interno) =>
-                  if (resolver(interno, programa).isEmpty) {
-                    val nuevoEstado = estado.copy(objetivos = resto)
-                    buscarSiguiente(pendientes :+ nuevoEstado, siguienteId)
-                  } else {
-                    buscarSiguiente(pendientes, siguienteId)
-                  }
+                  buscarSiguiente(pendientes, siguienteId)
+
                 case objetivo if Operaciones.esBuiltIn(objetivo) =>
                   Operaciones.evaluar(objetivo) match {
                     case Right(Atomo("true")) =>
