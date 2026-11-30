@@ -27,19 +27,17 @@ object Unificador {
       case (Variable(x), Variable(y)) if x == y =>
         Some(sigma)
 
+      case (Variable(x), termino) if contieneVariable(termino,x) =>
+        None
+
       case (Variable(x), termino) =>
-        if (contieneVariable(termino, x)) {
-          None
-        } else {
-          Some(sigma.agregar(Variable(x), termino))
-        }
+        Some(sigma.agregar(Variable(x), termino))
+
+      case (termino, Variable(y)) if contieneVariable(termino, y) =>
+        None
 
       case (termino, Variable(y)) =>
-        if (contieneVariable(termino, y)) {
-          None
-        } else {
-          Some(sigma.agregar(Variable(y), termino))
-        }
+        Some(sigma.agregar(Variable(y), termino))
 
       case (p1: Predicado, p2: Predicado) =>
         unificarPredicados(p1, p2, sigma)
@@ -60,18 +58,20 @@ object Unificador {
 
 
   def unificarPredicados(p1: Predicado, p2: Predicado, sigma: Sustitucion = Sustitucion()): Option[Sustitucion] = {
-    if (p1.nombre != p2.nombre || p1.aridad != p2.aridad) {
-      None
-    } else {
-      p1.argumentos.zip(p2.argumentos).foldLeft(
-        Some(sigma): Option[Sustitucion]
-      ) {
-        case (Some(s), (t1, t2)) =>
-          unificarTerminos(t1, t2, s)
+    (p1.nombre == p2.nombre, p1.aridad == p2.aridad) match {
+      case (true, true) =>
+        p1.argumentos.zip(p2.argumentos).foldLeft(
+          Some(sigma): Option[Sustitucion]
+        ) {
+          case (Some(s), (t1, t2)) =>
+            unificarTerminos(t1, t2, s)
 
-        case (None, _) =>
-          None
-      }
+          case (None, _) =>
+            None
+        }
+
+      case _ =>
+        None
     }
   }
 }

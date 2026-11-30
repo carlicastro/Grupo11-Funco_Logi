@@ -12,8 +12,26 @@ object Operaciones:
   private val LEN   = "len"
   private val NOT   = "not"
 
-  private def bool(b: Boolean): Termino =
-    if b then Atomo("true") else Atomo("false")
+  private val builtIns: Set[(String, Int)] = Set(
+    (ADD, 2),
+    (SUB, 2),
+    (MULT, 2),
+    (EQ, 2),
+    (GT, 2),
+    (EQSTR, 2),
+    (LEN, 1),
+    (NOT, 1)
+  )
+
+  def esBuiltIn(predicado: Predicado): Boolean =
+    builtIns.contains((predicado.nombre, predicado.aridad))
+
+  private def bool(b: Boolean): Termino = {
+    b match {
+      case true => Atomo("true")
+      case false => Atomo("false")
+    }
+  }
 
   def evaluar(t: Termino): Either[String, Termino] = t match
     case Predicado(ADD, List(a, b)) =>

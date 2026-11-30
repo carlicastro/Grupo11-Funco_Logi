@@ -14,10 +14,11 @@ object FormatoSalida {
     case Numero(valor) =>
       valor.toString
     case Texto(valor) =>
-      valor
+      s"\"$valor\""
     case Variable(nombre) =>
       nombre
-    case Predicado(nombre, _) =>
-      nombre
+    case Predicado(nombre, argumentos) =>
+      val formatearArgumento = argumentos.map(mostrarTermino)
+      s"$nombre(${formatearArgumento.mkString(",")})"
   }
 }
