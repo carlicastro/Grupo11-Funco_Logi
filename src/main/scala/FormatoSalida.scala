@@ -14,7 +14,7 @@ object FormatoSalida {
     case Numero(valor) =>
       valor.toString
     case Texto(valor) =>
-      valor
+      s"\"$valor\""
     case Variable(nombre) =>
       nombre
     case Predicado(nombre, argumentos) =>
